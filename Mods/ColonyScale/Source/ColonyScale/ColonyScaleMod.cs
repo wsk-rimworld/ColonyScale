@@ -157,7 +157,13 @@ namespace ColonyScale
     /// run before StaticConstructorOnStartupUtility.CallAll (PlayDataLoader queues it after LoadAllActiveMods),
     /// and CallAll itself runs inside LongEventHandler's in-order ExecuteWhenFinished loop, so a callback queued
     /// here lands after every static constructor; the second hop also lets the callbacks those constructors
-    /// queue run first. Patches installed later still are caught by the revalidation at game start.
+    /// queue run first. Some mods patch from a long event their static constructor queues (Yet another Optimizer
+    /// does), which runs after that whole loop, so the apply is itself queued as a long event behind theirs.
+    ///
+    /// Patches installed later are caught by revalidating in Game.ClearCaches, which new game and load both call
+    /// before any world or map exists. Turning off a replacing patch once things are listed would leave another
+    /// mod's bookkeeping in the skipped body (Yet another Optimizer's thing index) missing every thing listed so
+    /// far. The revalidation after FinalizeInit stays for patches installed while the game loads.
     /// </summary>
     [StaticConstructorOnStartup]
     internal static class ColonyScaleStartup
@@ -165,10 +171,19 @@ namespace ColonyScale
         static ColonyScaleStartup()
         {
             if (ColonyScaleMod.StartupProblem != null) return;
-            LongEventHandler.ExecuteWhenFinished(() => LongEventHandler.ExecuteWhenFinished(ColonyScaleMod.ApplyAll));
-            new Harmony(PatchManager.HarmonyId).Patch(AccessTools.Method(typeof(Game), nameof(Game.FinalizeInit)),
+            LongEventHandler.ExecuteWhenFinished(() => LongEventHandler.ExecuteWhenFinished(() =>
+                LongEventHandler.QueueLongEvent(ColonyScaleMod.ApplyAll, null, false, null)));
+            var harmony = new Harmony(PatchManager.HarmonyId);
+            // Last, so it sees what other mods' ClearCaches postfixes re-patch (Yet another Optimizer re-patches there).
+            harmony.Patch(AccessTools.Method(typeof(Game), nameof(Game.ClearCaches)),
+                postfix: new HarmonyMethod(typeof(ColonyScaleStartup), nameof(ClearCachesPostfix)) { priority = Priority.Last });
+            harmony.Patch(AccessTools.Method(typeof(Game), nameof(Game.FinalizeInit)),
                 postfix: new HarmonyMethod(typeof(ColonyScaleStartup), nameof(FinalizeInitPostfix)));
         }
+
+        /// <summary>Runs inside the loading long event, so on its thread when the load is asynchronous.</summary>
+        private static void ClearCachesPostfix() =>
+            PatchManager.RevalidateActive("before the game loaded: another mod patched their code after startup");
 
         /// <summary>New game and load both end here; revalidate on the main thread once loading finishes.</summary>
         private static void FinalizeInitPostfix() =>
