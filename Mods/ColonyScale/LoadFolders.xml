@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Workspace build overlay: on 1.7, load the root plus the locally built 1.7 assembly. -->
+<loadFolders>
+  <v1.7>
+    <li>/</li>
+    <li>1.7</li>
+  </v1.7>
+</loadFolders>

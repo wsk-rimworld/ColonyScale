@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Workspace build overlay: compiles upstream's mod source against Krafs 1.7 refs and Harmony 3. -->
+  <PropertyGroup>
+    <AssemblyName>ColonyScale</AssemblyName>
+    <RootNamespace>ColonyScale</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UpstreamSource>..\ColonyScale\</UpstreamSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(UpstreamSource)**\*.cs" Exclude="$(UpstreamSource)obj\**;$(UpstreamSource)bin\**" />
+  </ItemGroup>
+
+  <!-- The mod reads Fingerprints.tsv from its root folder, which the shared allowlist doesn't stage. -->
+  <Target Name="StageFingerprints" AfterTargets="CollectModContent" BeforeTargets="StageMod">
+    <ItemGroup>
+      <ModContent Include="$(ModRoot)Fingerprints.tsv" Rel="Fingerprints.tsv" />
+    </ItemGroup>
+  </Target>
+</Project>

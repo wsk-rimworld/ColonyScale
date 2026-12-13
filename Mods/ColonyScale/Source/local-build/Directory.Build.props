@@ -1,0 +1,14 @@
+<Project>
+  <!-- Workspace build overlay (local-build branch only); lives here so upstream's own csprojs are untouched. -->
+  <PropertyGroup>
+    <WorkspaceBuildDir>$(MSBuildThisFileDirectory)..\..\..\..\..\..\_workspace\build\</WorkspaceBuildDir>
+    <ModRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\'))</ModRoot>
+    <IsFork>true</IsFork>
+    <DeployFolder>ColonyScale-local</DeployFolder>
+    <ModContentDirs>About</ModContentDirs>
+  </PropertyGroup>
+  <Import Project="$(WorkspaceBuildDir)RimWorld.Mod.props" Condition="Exists('$(WorkspaceBuildDir)RimWorld.Mod.props')" />
+  <Target Name="RequireWorkspace" BeforeTargets="PrepareForBuild" Condition="!Exists('$(WorkspaceBuildDir)RimWorld.Mod.props')">
+    <Error Text="Clone marr75/rimworld-workspace into ..\..\_workspace (see its README)." />
+  </Target>
+</Project>
